@@ -2268,9 +2268,19 @@ function getStatusTone(status) {
 
 const AVANCE_DETAIL_FILTER_COLS = ['STATUS', 'RESPONSABLE', 'PRODUCTO', 'PERIODICIDAD', 'FECHA DE PAGO POR FINANZAS'];
 
+// Última columna de CRONOGRAMA que se muestra en el detalle; las de la derecha (fechas de workflow, etc.) no se muestran
+const AVANCE_DETAIL_LAST_HEADER = 'DIA DE CIERRE BD';
+
 function buildAvanceDetailGrid(data) {
-  const fullGrid = buildGridFromSheet(data, 'A1:R5000');
-  if (!fullGrid.length) return [];
+  const sheetGrid = buildGridFromSheet(data, tableRange);
+  if (!sheetGrid.length) return [];
+
+  const lastColIndex = (sheetGrid[0] || []).findIndex(
+    cell => String(cell?.text || '').trim().toUpperCase() === AVANCE_DETAIL_LAST_HEADER
+  );
+  const fullGrid = lastColIndex >= 0
+    ? sheetGrid.map(row => row.slice(0, lastColIndex + 1))
+    : sheetGrid;
 
   // Tag header cells with original column index so editable cols survive filterEmptyColumns
   fullGrid[0].forEach((cell, colIndex) => {
@@ -2362,13 +2372,16 @@ function capAvanceDetailWideColumns(container) {
   });
 }
 
-const AVANCE_EDITABLE_ORIGINAL_COLS = { 1: 'B', 14: 'O', 15: 'P' };
+// Columnas editables de CRONOGRAMA, por nombre de encabezado (el backend valida la misma lista)
+const AVANCE_EDITABLE_HEADERS = ['STATUS', 'EVOLUTIVO', 'KPI'];
 
 function buildEditableColMap(headerRow) {
   const map = new Map();
   (headerRow || []).forEach((cell, idx) => {
-    if (cell && AVANCE_EDITABLE_ORIGINAL_COLS[cell._originalColIndex] != null) {
-      map.set(idx, AVANCE_EDITABLE_ORIGINAL_COLS[cell._originalColIndex]);
+    if (!cell || cell._originalColIndex == null) return;
+    const label = String(cell.text || '').trim().toUpperCase();
+    if (AVANCE_EDITABLE_HEADERS.includes(label)) {
+      map.set(idx, columnIndexToLabel(cell._originalColIndex));
     }
   });
   return map;

@@ -559,7 +559,57 @@ async function googleSheetsSpreadsheetBatchUpdate(spreadsheetId, body) {
   return data;
 }
 
-const AVANCE_EDITABLE_COLS = new Set(['B', 'O', 'P']);
+// Columnas editables de CRONOGRAMA (Avance Comisiones), identificadas por el nombre del encabezado
+const AVANCE_EDITABLE_HEADERS = ['STATUS', 'EVOLUTIVO', 'KPI'];
+
+function normalizeHeaderName(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase();
+}
+
+function columnIndexToLetter(index) {
+  let current = index + 1;
+  let label = '';
+  while (current > 0) {
+    const remainder = (current - 1) % 26;
+    label = String.fromCharCode(65 + remainder) + label;
+    current = Math.floor((current - 1) / 26);
+  }
+  return label;
+}
+
+// Devuelve { NOMBRE: índice } para cada encabezado pedido. Si falta alguno, lanza un error con los nombres faltantes.
+function findColumnsByHeader(headerRow, names, sheetLabel) {
+  const indexByName = new Map();
+  (headerRow || []).forEach((cell, idx) => {
+    const name = normalizeHeaderName(cell);
+    if (name && !indexByName.has(name)) indexByName.set(name, idx);
+  });
+
+  const result = {};
+  const missing = [];
+  for (const name of names) {
+    const idx = indexByName.get(normalizeHeaderName(name));
+    if (idx === undefined) missing.push(name);
+    else result[name] = idx;
+  }
+  if (missing.length) {
+    throw new Error(`No se encontraron las columnas ${missing.join(', ')} en ${sheetLabel}.`);
+  }
+  return result;
+}
+
+async function getAvanceEditableColumns(spreadsheetId, sheetName) {
+  const response = await googleSheetsRequest(
+    `spreadsheets/${spreadsheetId}/values/${encodeURIComponent(`'${sheetName}'!1:1`)}`
+  );
+  const columns = findColumnsByHeader(response.values?.[0], AVANCE_EDITABLE_HEADERS, sheetName);
+  return new Set(Object.values(columns).map(columnIndexToLetter));
+}
 
 function flattenSheetValidationData(response) {
   return (response.sheets || []).flatMap(sheet => sheet.data || []);
@@ -674,7 +724,7 @@ async function handleUpdateSheetCells(req, res) {
 
   const editableColumns = Array.isArray(body.editableColumns) && body.editableColumns.length
     ? new Set(body.editableColumns.map(col => String(col || '').trim().toUpperCase()).filter(Boolean))
-    : AVANCE_EDITABLE_COLS;
+    : await getAvanceEditableColumns(spreadsheetId, sheetName);
 
   for (const update of updates) {
     const colLetter = String(update.range || '').match(/^([A-Z]+)/)?.[1];
@@ -1844,12 +1894,13 @@ async function handleGetCorreoEsquemas(req, res) {
 
   try {
     const spreadsheetId = await getCachedAvanceComisionesSpreadsheetId();
-    const response = await googleSheetsRequest(`spreadsheets/${spreadsheetId}/values/${encodeURIComponent('CRONOGRAMA!D:E')}`);
+    const response = await googleSheetsRequest(`spreadsheets/${spreadsheetId}/values/${encodeURIComponent('CRONOGRAMA')}`);
     const rows = response.values || [];
+    const cols = findColumnsByHeader(rows[0], ['PRODUCTO', 'PERFIL'], 'CRONOGRAMA');
     const dataRows = [];
     for (const r of rows.slice(1)) {
-      const producto = String(r[0] || '').trim();
-      const esquema = String(r[1] || '').trim();
+      const producto = String(r[cols.PRODUCTO] || '').trim();
+      const esquema = String(r[cols.PERFIL] || '').trim();
       if (!producto && !esquema) break;
       dataRows.push({ producto, esquema });
     }
@@ -1897,22 +1948,26 @@ async function handleValidateCorreo(req, res) {
   try {
     const spreadsheetId = await getCachedAvanceComisionesSpreadsheetId();
 
-    // Fetch CRONOGRAMA columns D through N (D=producto, E=esquema, H=periodicidad, L=fechaPago, N=asunto)
+    // Las columnas de CRONOGRAMA se ubican por el nombre del encabezado (fila 1), no por posición
     const cronoResponse = await googleSheetsRequest(
-      `spreadsheets/${spreadsheetId}/values/${encodeURIComponent('CRONOGRAMA!D:N')}`,
+      `spreadsheets/${spreadsheetId}/values/${encodeURIComponent('CRONOGRAMA')}`,
       { valueRenderOption: 'UNFORMATTED_VALUE' }
     );
     const rows = cronoResponse.values || [];
+    const cols = findColumnsByHeader(
+      rows[0],
+      ['PRODUCTO', 'PERFIL', 'PERIODICIDAD', 'FECHA DE PAGO POR FINANZAS', 'ASUNTO'],
+      'CRONOGRAMA'
+    );
     const dataRows = [];
     for (const r of rows.slice(1)) {
-      if (!String(r[0] || '').trim() && !String(r[1] || '').trim()) break;
+      if (!String(r[cols.PRODUCTO] || '').trim() && !String(r[cols.PERFIL] || '').trim()) break;
       dataRows.push(r);
     }
 
-    // In range D:N, offsets: D=0, E=1, F=2, G=3, H=4, I=5, J=6, K=7, L=8, M=9, N=10
     const matchRow = dataRows.find(row => {
-      const rowEsquema = String(row[1] || '').trim();
-      const rowProducto = String(row[0] || '').trim();
+      const rowEsquema = String(row[cols.PERFIL] || '').trim();
+      const rowProducto = String(row[cols.PRODUCTO] || '').trim();
       if (rowEsquema !== esquema) return false;
       if (producto) return rowProducto === producto;
       return true;
@@ -1922,9 +1977,9 @@ async function handleValidateCorreo(req, res) {
       return;
     }
 
-    const periodicidad = String(matchRow[4] || '').trim();
-    const fechaPagoRaw = matchRow[8];
-    const asuntoBase = String(matchRow[10] || '').trim();
+    const periodicidad = String(matchRow[cols.PERIODICIDAD] || '').trim();
+    const fechaPagoRaw = matchRow[cols['FECHA DE PAGO POR FINANZAS']];
+    const asuntoBase = String(matchRow[cols.ASUNTO] || '').trim();
     const asunto = buildCorreoAsunto(asuntoBase, periodicidad);
 
     let fechaPagoStr = '';
