@@ -6,11 +6,24 @@
 // Configuración de hojas de Google Sheets
 let sheetConfig = [];
 // Configuración paraResumen de Avance (Seguimiento de Automatizaciones)
+// Seguimiento de Automatizaciones: se calcula a partir de la hoja CRONOGRAMA (columnas buscadas por nombre)
 const resumenAvanceConfig = {
   nombre: "Seguimiento de Automatizaciones",
-  id: "1UssH4gfktDmGoVR88Ch2vH3KWxiBXILyc29Bc8_6gXc",
-  primarySheet: 'resumen',
-  secondarySheet: 'avance'
+  automatizaciones: [
+    { header: 'AUTOMATIZACION EVOLUTIVO', label: 'Automatización Evolutivo' },
+    { header: 'AUTOMATIZACION CALCULO', label: 'Automatización Cálculo' }
+  ],
+  // Valor del desplegable en CRONOGRAMA → columna de la tabla Detalle
+  estados: [
+    { value: 'NO', label: 'PENDIENTE' },
+    { value: 'EN CURSO', label: 'EN CURSO' },
+    { value: 'SI', label: 'OK' },
+    { value: 'NO APLICA', label: 'NO APLICA' }
+  ],
+  detailHeaders: [
+    'PRODUCTO', 'PERFIL', 'FORMATO ARCHIVO', 'AUTOMATIZACION EVOLUTIVO', 'AUTOMATIZACION CALCULO',
+    'HERRAMIENTA DE AUTOMATIZACION', 'PERIODIO DE INICIO DEL ESQUEMA', 'COMENTARIOS'
+  ]
 };
 
 // Configuración del Google Sheet de Seguimiento de Excepciones
@@ -41,16 +54,6 @@ const linksInteresConfig = {
   id: gestionComisionesConfig.id,
   sheetName: 'LINK_DE_INTERES'
 };
-const organigramaConfig = {
-  nombre: 'Organigrama Comisional',
-  id: gestionComisionesConfig.id,
-  sheetName: 'ORGANIGRAMA_COMISIONAL'
-};
-const organigramaBaConfig = {
-  nombre: 'Organigrama BA',
-  id: gestionComisionesConfig.id,
-  sheetName: 'ORGANIGRAMA_BA'
-};
 // Título de la sección de generador de correos
 const CORREO_SECTION_TITLE = 'Generador de correos';
 
@@ -60,13 +63,10 @@ const sectionDictionary = {
   'doc-b': 'visualizado',
   'doc-c': 'resumen-avance',
   'doc-d': 'politicas',
-  'doc-e': 'rentabilidad',
   'doc-f': 'seguimiento',
   'doc-g': 'gestion-comisiones',
   'doc-h': 'detalle-indicadores',
   'doc-i': 'links-interes',
-  'doc-j': 'organigrama',
-  'doc-k': 'organigrama-ba',
   'doc-l': 'generador-correos',
   'doc-n': 'gestion-esquemas',
   'doc-o': 'manuales-flujos',
@@ -118,9 +118,6 @@ const elements = {
   politicasTitle: document.getElementById("politicasTitle"),
   politicasStatus: document.getElementById("politicasStatus"),
   politicasFrame: document.getElementById("politicasFrame"),
-  rentabilidadTitle: document.getElementById("rentabilidadTitle"),
-  rentabilidadStatus: document.getElementById("rentabilidadStatus"),
-  rentabilidadFrame: document.getElementById("rentabilidadFrame"),
   seguimientoSheetSelect: document.getElementById("seguimientoSheetSelect"),
   seguimientoSheetTitle: document.getElementById("seguimientoSheetTitle"),
   seguimientoStatus: document.getElementById("seguimientoStatus"),
@@ -148,14 +145,6 @@ const elements = {
   avanceComisionesStatus: document.getElementById("avanceComisionesStatus"),
   avanceComisionesWrapper: document.getElementById("avanceComisionesWrapper"),
   avanceComisionesRefreshBtn: document.getElementById("avanceComisionesRefreshBtn"),
-  organigramaTitle: document.getElementById("organigramaTitle"),
-  organigramaStatus: document.getElementById("organigramaStatus"),
-  organigramaWrapper: document.getElementById("organigramaWrapper"),
-  organigramaRefreshBtn: document.getElementById("organigramaRefreshBtn"),
-  organigramaBaTitle: document.getElementById("organigramaBaTitle"),
-  organigramaBaStatus: document.getElementById("organigramaBaStatus"),
-  organigramaBaWrapper: document.getElementById("organigramaBaWrapper"),
-  organigramaBaRefreshBtn: document.getElementById("organigramaBaRefreshBtn"),
   correoProductoSelect: document.getElementById("correoProductoSelect"),
   correoEsquemaSelect: document.getElementById("correoEsquemaSelect"),
   correoUrlInput: document.getElementById("correoUrlInput"),
@@ -375,23 +364,6 @@ function resetAvanceComisionesState() {
   elements.avanceComisionesStatus.style.color = '#334155';
   elements.avanceComisionesWrapper.innerHTML = '';
 }
-
-function resetOrganigramaState() {
-  elements.organigramaTitle.textContent = organigramaConfig.nombre;
-  elements.organigramaStatus.textContent = 'Abre esta sección para cargar la información.';
-  elements.organigramaStatus.style.color = '#334155';
-  elements.organigramaWrapper.innerHTML = '';
-}
-
-function resetOrganigramaBaState() {
-  elements.organigramaBaTitle.textContent = organigramaBaConfig.nombre;
-  elements.organigramaBaStatus.textContent = 'Abre esta sección para cargar la información.';
-  elements.organigramaBaStatus.style.color = '#334155';
-  elements.organigramaBaWrapper.innerHTML = '';
-}
-
-let correoValidatedData = null;
-let correoAllRows = [];
 
 function resetCorreoState() {
   correoValidatedData = null;
@@ -778,12 +750,6 @@ function resetPoliticasState() {
   elements.politicasStatus.style.color = '#334155';
 }
 
-function resetRentabilidadState() {
-  elements.rentabilidadTitle.textContent = 'Dash de rentabilidad';
-  elements.rentabilidadStatus.textContent = 'Dashboard cargado.';
-  elements.rentabilidadStatus.style.color = '#334155';
-}
-
 function applyPermissions() {
   document.querySelectorAll('.nav-item').forEach(button => {
     const sectionId = button.getAttribute('data-section');
@@ -804,11 +770,6 @@ function applyPermissions() {
   if (!hasAccessToSection('politicas')) {
     document.getElementById('politicas-section').classList.remove('active');
     resetPoliticasState();
-  }
-
-  if (!hasAccessToSection('rentabilidad')) {
-    document.getElementById('rentabilidad-section').classList.remove('active');
-    resetRentabilidadState();
   }
 
   if (!hasAccessToSection('gestion-comisiones')) {
@@ -834,11 +795,6 @@ function applyPermissions() {
   if (!hasAccessToSection('visualizado')) {
     document.getElementById('visualizado-section').classList.remove('active');
     resetVisualizadoState();
-  }
-
-  if (!hasAccessToSection('organigrama-ba')) {
-    document.getElementById('organigrama-ba-section').classList.remove('active');
-    resetOrganigramaBaState();
   }
 
   const firstAllowedButton = Array.from(document.querySelectorAll('.nav-item'))
@@ -885,12 +841,9 @@ function clearSessionUi() {
   resetLinksInteresState();
   resetAvanceComisionesState();
   avanceComisionesConfig.id = null;
-  resetOrganigramaState();
-  resetOrganigramaBaState();
   resetCorreoState();
   resetConsolidadoState();
   resetPoliticasState();
-  resetRentabilidadState();
   elements.loginForm.reset();
   elements.appShell.classList.add('hidden');
   elements.loginView.classList.remove('hidden');
@@ -1531,19 +1484,6 @@ function filterEmptyColumns(grid) {
   return rebuildGridWithColumns(grid, keptColumns);
 }
 
-function getVisibleNonEmptyCells(row) {
-  return (row || []).filter(cell => {
-    if (!cell || cell.covered) return false;
-    return String(cell.text || '').trim() !== '';
-  });
-}
-
-function buildCompactSummaryRows(grid) {
-  return (grid || [])
-    .map(getVisibleNonEmptyCells)
-    .filter(row => row.length > 0);
-}
-
 function buildGridFromRows(rows) {
   const maxCols = rows.reduce((max, row) => Math.max(max, row.length), 0);
   const grid = rows.map(row => {
@@ -1703,18 +1643,6 @@ function renderMultipleTablesToElement(sections, targetElement) {
 
     appendTableToElement(section.grid, targetElement, section.title);
   });
-}
-
-function rowContainsText(row, searchedText) {
-  return (row || []).some(cell => {
-    if (!cell || cell.covered) return false;
-    return String(cell.text || '').trim().toLowerCase().includes(searchedText);
-  });
-}
-
-function sanitizeDetailGrid(grid) {
-  const cleanedRows = (grid || []).filter(row => !rowContainsText(row, 'aqui modificar url'));
-  return trimGrid(cleanedRows);
 }
 
 function getCellText(row, columnIndex) {
@@ -2997,6 +2925,48 @@ function renderDetalleIndicadoresTable() {
   elements.detalleIndicadoresStatus.style.color = '#334155';
 }
 
+// Filas compactas: cada celda muestra hasta 3 líneas. Si alguna celda de la fila tiene más texto,
+// aparece "Ver más" en esa celda y al hacer clic se expande la fila completa.
+const COMPACT_ROW_MAX_CHARS = 140; // respaldo si la tabla todavía no está visible y no se puede medir
+
+function applyCompactRows(container) {
+  const table = container.querySelector('table.app-data-table');
+  if (!table) return;
+  table.classList.add('is-compact-rows');
+
+  table.querySelectorAll('tbody tr').forEach(tr => {
+    const toggleButtons = [];
+
+    tr.querySelectorAll('td').forEach(td => {
+      if (!td.textContent.trim()) return;
+      const clamp = document.createElement('div');
+      clamp.className = 'cell-clamp';
+      while (td.firstChild) clamp.appendChild(td.firstChild);
+      td.appendChild(clamp);
+
+      const canMeasure = clamp.clientHeight > 0;
+      const overflows = canMeasure
+        ? clamp.scrollHeight > clamp.clientHeight + 1
+        : clamp.textContent.length > COMPACT_ROW_MAX_CHARS;
+      if (!overflows) return;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cell-more-btn';
+      btn.textContent = 'Ver más';
+      td.appendChild(btn);
+      toggleButtons.push(btn);
+    });
+
+    toggleButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const expanded = tr.classList.toggle('is-expanded');
+        toggleButtons.forEach(b => { b.textContent = expanded ? 'Ver menos' : 'Ver más'; });
+      });
+    });
+  });
+}
+
 function renderSeguimientoTable(grid) {
   elements.seguimientoTableWrapper.innerHTML = '';
 
@@ -3192,6 +3162,9 @@ function renderSeguimientoTable(grid) {
   }
 
   elements.seguimientoTableWrapper.appendChild(tableContent);
+  if (!currentSeguimientoIsEditMode) {
+    applyCompactRows(tableContent);
+  }
 
   if (totalPages > 1) {
     const pagination = document.createElement('div');
@@ -3641,46 +3614,33 @@ function appendCompactSummaryTable(rows, targetElement) {
   const table = document.createElement('table');
   table.className = 'summary-compact-table';
 
-  const tbody = document.createElement('tbody');
-
-  rows.forEach(row => {
+  // Primera fila = encabezado (DETALLE | PENDIENTE | ...); fila TOTAL = pie destacado
+  const [headerRow, ...bodyRows] = rows;
+  const buildRow = (row, cellTag) => {
     const tr = document.createElement('tr');
-    const visibleCellCount = row.length;
-
     row.forEach((cell, index) => {
-      const td = document.createElement('td');
+      const td = document.createElement(cellTag);
       td.textContent = cell.text || '';
-      td.className = 'summary-compact-cell';
-      applyCellStyles(td, cell, false);
-
-      if (index === 0 && visibleCellCount === 1 && maxCols > 1) {
-        td.colSpan = maxCols;
-      }
-
+      if (index === 0 && row.length === 1 && maxCols > 1) td.colSpan = maxCols;
       tr.appendChild(td);
     });
+    return tr;
+  };
 
+  const thead = document.createElement('thead');
+  thead.appendChild(buildRow(headerRow || [], 'th'));
+
+  const tbody = document.createElement('tbody');
+  bodyRows.forEach(row => {
+    const tr = buildRow(row, 'td');
+    if (getCellText(row, 0).toLowerCase() === 'total') tr.className = 'is-total';
     tbody.appendChild(tr);
   });
 
+  table.appendChild(thead);
   table.appendChild(tbody);
   tableWrap.appendChild(table);
   targetElement.appendChild(tableWrap);
-}
-
-function splitSummaryRows(rows) {
-  const titleRow = rows.find(row => row.length === 1) || null;
-  const detailHeaderIndex = rows.findIndex(row => getCellText(row, 0).toLowerCase() === 'detalle');
-
-  return {
-    title: titleRow ? getCellText(titleRow, 0) : 'Resumen',
-    metricRows: rows.filter((row, index) => {
-      if (row.length < 2) return false;
-      if (detailHeaderIndex >= 0 && index >= detailHeaderIndex) return false;
-      return /%/.test(getCellText(row, 1));
-    }),
-    detailRows: detailHeaderIndex >= 0 ? rows.slice(detailHeaderIndex) : []
-  };
 }
 
 function renderSummaryCards(rows, targetElement) {
@@ -3702,13 +3662,19 @@ function renderSummaryCards(rows, targetElement) {
     const statusWrap = document.createElement('div');
     statusWrap.className = 'summary-card-status';
 
+    // El color del punto y de la barra sale del estado (clases is-optimo / is-progreso / is-critico)
     const indicator = document.createElement('span');
     indicator.className = 'summary-card-dot';
-    indicator.style.backgroundColor = googleColorToCss(row[2]?.backgroundColor) || '#cbd5e1';
 
     const statusText = document.createElement('span');
     statusText.className = 'summary-card-status-text';
     const percentage = Number.parseFloat(getCellText(row, 1).replace('%', '').replace(',', '.')) / 100;
+
+    const progress = document.createElement('div');
+    progress.className = 'summary-card-progress';
+    const progressFill = document.createElement('span');
+    progressFill.style.width = `${Math.max(0, Math.min(100, (percentage || 0) * 100))}%`;
+    progress.appendChild(progressFill);
 
     if (percentage >= 0.9) {
       statusText.textContent = 'Optimo';
@@ -3724,8 +3690,10 @@ function renderSummaryCards(rows, targetElement) {
     statusWrap.appendChild(indicator);
     statusWrap.appendChild(statusText);
 
+    card.classList.add(statusWrap.classList[1]);
     card.appendChild(label);
     card.appendChild(value);
+    card.appendChild(progress);
     card.appendChild(statusWrap);
     cardsGrid.appendChild(card);
   });
@@ -3733,11 +3701,77 @@ function renderSummaryCards(rows, targetElement) {
   targetElement.appendChild(cardsGrid);
 }
 
-function renderSummaryInfo(summaryGrid, detailGrid) {
-  const compactRows = buildCompactSummaryRows(filterEmptyColumns(summaryGrid));
-  const cleanDetailGrid = filterEmptyColumns(sanitizeDetailGrid(detailGrid));
+function normalizeCronogramaHeader(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase();
+}
+
+// Arma el resumen de automatizaciones a partir de la hoja CRONOGRAMA:
+// - Tarjetas: % = OK / (TOTAL - NO APLICA) por automatización
+// - Detalle: conteo de SI / NO / EN CURSO / NO APLICA por automatización
+// - detailGrid: tabla con las columnas de automatización de cada esquema
+// Cuenta todas las filas de esquemas (las que tienen fecha en la columna A).
+function buildAutomatizacionSummary(sheetGrid) {
+  const headerRow = sheetGrid[0] || [];
+  const colByHeader = new Map();
+  headerRow.forEach((cell, idx) => {
+    const name = normalizeCronogramaHeader(cell?.text);
+    if (name && !colByHeader.has(name)) colByHeader.set(name, idx);
+  });
+
+  const missing = resumenAvanceConfig.automatizaciones
+    .map(a => a.header)
+    .filter(header => !colByHeader.has(header));
+  if (missing.length) {
+    throw new Error(`No se encontraron las columnas ${missing.join(', ')} en CRONOGRAMA.`);
+  }
+
+  const datePattern = /^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/;
+  const dataRows = sheetGrid.slice(1).filter(row => datePattern.test(getCellText(row, 0)));
+  const { estados } = resumenAvanceConfig;
+
+  const stats = resumenAvanceConfig.automatizaciones.map(({ header, label }) => {
+    const col = colByHeader.get(header);
+    const counts = Object.fromEntries(estados.map(e => [e.label, 0]));
+    dataRows.forEach(row => {
+      const value = normalizeCronogramaHeader(getCellText(row, col));
+      const estado = estados.find(e => e.value === value);
+      if (estado) counts[estado.label] += 1;
+    });
+    const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+    return { label, counts, total };
+  });
+
+  const formatPct = ratio => `${(ratio * 100).toFixed(2).replace('.', ',')}%`;
+  const metricRows = stats
+    .filter(s => s.total - s.counts['NO APLICA'] > 0)
+    .map(s => [createCell(s.label), createCell(formatPct(s.counts.OK / (s.total - s.counts['NO APLICA'])))]);
+
+  const totals = Object.fromEntries(estados.map(e => [e.label, stats.reduce((sum, s) => sum + s.counts[e.label], 0)]));
+  const detailRows = [
+    ['DETALLE', ...estados.map(e => e.label), 'TOTAL'],
+    ...stats.map(s => [s.label, ...estados.map(e => String(s.counts[e.label])), String(s.total)]),
+    ['TOTAL', ...estados.map(e => String(totals[e.label])), String(stats.reduce((sum, s) => sum + s.total, 0))]
+  ].map(row => row.map(text => createCell(text)));
+
+  // Tabla de detalle: solo las columnas que existan en el Cronograma, en el orden configurado
+  const detailCols = resumenAvanceConfig.detailHeaders
+    .map(header => colByHeader.get(header))
+    .filter(idx => idx !== undefined);
+  const detailGrid = [headerRow, ...dataRows].map(row => detailCols.map(idx => row[idx] || createCell('')));
+
+  return {
+    summaryParts: { title: 'PORCENTAJE DE AVANCE', metricRows, detailRows },
+    detailGrid
+  };
+}
+
+function renderSummaryInfo(summaryParts, cleanDetailGrid) {
   elements.resumenAvanceWrapper.innerHTML = '';
-  const summaryParts = splitSummaryRows(compactRows);
 
   const summarySection = document.createElement('div');
   const summaryTitle = document.createElement('h3');
@@ -3745,28 +3779,39 @@ function renderSummaryInfo(summaryGrid, detailGrid) {
   summaryTitle.style.margin = '0 0 0.75rem';
   summarySection.appendChild(summaryTitle);
 
-  if (!compactRows.length) {
+  if (!summaryParts.metricRows.length && !summaryParts.detailRows.length) {
     const emptyState = document.createElement('div');
     emptyState.className = 'status';
     emptyState.textContent = 'Resumen: hoja vacia o sin datos.';
     summarySection.appendChild(emptyState);
   } else {
-    const banner = document.createElement('div');
+    // Tarjetas de % a la izquierda y tabla Detalle a la derecha (en pantallas chicas, una debajo de la otra)
+    const layout = document.createElement('div');
+    layout.className = 'summary-layout';
+
+    const metricsColumn = document.createElement('div');
+    metricsColumn.className = 'summary-layout-metrics';
+    const banner = document.createElement('h4');
     banner.className = 'summary-banner';
     banner.textContent = summaryParts.title;
-    summarySection.appendChild(banner);
-
+    metricsColumn.appendChild(banner);
     if (summaryParts.metricRows.length) {
-      renderSummaryCards(summaryParts.metricRows, summarySection);
+      renderSummaryCards(summaryParts.metricRows, metricsColumn);
     }
+    layout.appendChild(metricsColumn);
 
     if (summaryParts.detailRows.length) {
+      const detailColumn = document.createElement('div');
+      detailColumn.className = 'summary-layout-detail';
       const detailTitle = document.createElement('h4');
-      detailTitle.className = 'summary-subtitle';
+      detailTitle.className = 'summary-banner';
       detailTitle.textContent = 'Detalle';
-      summarySection.appendChild(detailTitle);
-      appendCompactSummaryTable(summaryParts.detailRows, summarySection);
+      detailColumn.appendChild(detailTitle);
+      appendCompactSummaryTable(summaryParts.detailRows, detailColumn);
+      layout.appendChild(detailColumn);
     }
+
+    summarySection.appendChild(layout);
   }
 
   elements.resumenAvanceWrapper.appendChild(summarySection);
@@ -4034,17 +4079,13 @@ async function loadResumenAvanceData() {
   elements.resumenAvanceStatus.style.color = '#334155';
 
   try {
-    const [primaryData, secondaryData] = await Promise.all([
-      fetchSingleSheetData(resumenAvanceConfig.id, resumenAvanceConfig.primarySheet),
-      fetchSingleSheetData(resumenAvanceConfig.id, resumenAvanceConfig.secondarySheet)
-    ]);
+    const spreadsheetId = await ensureCronogramaSpreadsheetId();
+    const data = await fetchSingleSheetData(spreadsheetId, avanceComisionesConfig.sheetName);
+    const { summaryParts, detailGrid } = buildAutomatizacionSummary(buildGridFromSheet(data, tableRange));
 
-    const primaryGrid = filterEmptyColumns(buildGridFromSheet(primaryData, tableRange));
-    const secondaryGrid = filterEmptyColumns(buildGridFromSheet(secondaryData, tableRange));
+    renderSummaryInfo(summaryParts, detailGrid);
 
-    renderSummaryInfo(primaryGrid, secondaryGrid);
-
-    elements.resumenAvanceStatus.textContent = 'Datos cargados: Resumen y Avance.';
+    elements.resumenAvanceStatus.textContent = 'Datos cargados desde el Cronograma de Comisiones.';
   } catch (err) {
     console.error('Error loadResumenAvanceData:', err.message);
     elements.resumenAvanceStatus.textContent = `Error al leer datos: ${err.message}`;
@@ -4241,6 +4282,19 @@ async function loadLinksInteresData() {
   }
 }
 
+// ID del Cronograma de Comisiones del mes (lo resuelve el backend). Lo usan Avance Comisiones y Seguimiento de Automatizaciones.
+async function ensureCronogramaSpreadsheetId() {
+  if (avanceComisionesConfig.id) return avanceComisionesConfig.id;
+  const resp = await authFetch(`${API_BASE_URL}/api/avance-comisiones-id`);
+  if (!resp.ok) {
+    const errBody = await resp.json().catch(() => null);
+    throw new Error(errBody?.error || `Error ${resp.status} al obtener el archivo de cronograma.`);
+  }
+  const { spreadsheetId } = await resp.json();
+  avanceComisionesConfig.id = spreadsheetId;
+  return spreadsheetId;
+}
+
 async function loadAvanceComisionesData() {
   if (!hasAccessToSection('avance-comisiones')) return;
 
@@ -4250,15 +4304,7 @@ async function loadAvanceComisionesData() {
   elements.avanceComisionesWrapper.innerHTML = '';
 
   try {
-    if (!avanceComisionesConfig.id) {
-      const resp = await authFetch(`${API_BASE_URL}/api/avance-comisiones-id`);
-      if (!resp.ok) {
-        const errBody = await resp.json().catch(() => null);
-        throw new Error(errBody?.error || `Error ${resp.status} al obtener el archivo de cronograma.`);
-      }
-      const { spreadsheetId } = await resp.json();
-      avanceComisionesConfig.id = spreadsheetId;
-    }
+    await ensureCronogramaSpreadsheetId();
 
     const [meta, data] = await Promise.all([
       fetchSpreadsheetMeta(avanceComisionesConfig.id),
@@ -4284,227 +4330,6 @@ async function loadAvanceComisionesData() {
     elements.avanceComisionesStatus.textContent = `Error al leer datos: ${err.message}`;
     elements.avanceComisionesStatus.style.color = '#b91c1c';
     elements.avanceComisionesWrapper.innerHTML = '';
-  }
-}
-
-// ── Organigrama: tabla plana ─────────────────────────────────
-// Columnas esperadas en el sheet (en cualquier orden):
-//   Producto | PO | Dominio | Subdominio | Perfil | Canal | Area
-// Cada fila representa un perfil (hoja del árbol).
-// El árbol se reconstruye agrupando los valores únicos de izquierda a derecha.
-
-function parseOrgFlat(grid) {
-  if (grid.length < 2) return [];
-  const header = grid[0];
-  let productoCol = -1, poCol = -1, dominioCol = -1, subdominioCol = -1,
-      perfilCol = -1, canalCol = -1, areaCol = -1;
-
-  header.forEach((cell, i) => {
-    const label = String(cell?.text || '').trim().toUpperCase().replace(/[\s_\-]/g, '');
-    if (label === 'PRODUCTO') productoCol = i;
-    if (label === 'PO') poCol = i;
-    if (label === 'DOMINIO') dominioCol = i;
-    if (label === 'SUBDOMINIO') subdominioCol = i;
-    if (label === 'PERFIL') perfilCol = i;
-    if (label === 'CANAL') canalCol = i;
-    if (label === 'AREA' || label === 'ÁREA') areaCol = i;
-  });
-
-  const get = (row, col) => col >= 0 ? String(row[col]?.text || '').trim() : '';
-
-  return grid.slice(1)
-    .map(row => ({
-      producto:   get(row, productoCol),
-      po:         get(row, poCol),
-      dominio:    get(row, dominioCol),
-      subdominio: get(row, subdominioCol),
-      perfil:     get(row, perfilCol),
-      canal:      get(row, canalCol),
-      area:       get(row, areaCol),
-    }))
-    .filter(r => r.producto); // al menos Producto debe estar presente
-}
-
-function buildOrgTreeFromFlat(rows) {
-  const root = { name: 'HOLDING', tipoNodo: 'root', children: [] };
-  const seen = new Map([['_root_', root]]);
-
-  function getOrCreate(key, name, tipoNodo, parent, extra) {
-    if (!seen.has(key)) {
-      const node = Object.assign({ name, tipoNodo, children: [] }, extra);
-      seen.set(key, node);
-      parent.children.push(node);
-    }
-    return seen.get(key);
-  }
-
-  rows.forEach(r => {
-    let node = root;
-    if (r.producto)
-      node = getOrCreate(`P|${r.producto}`, r.producto, 'producto', node);
-    if (r.po)
-      node = getOrCreate(`PO|${r.producto}|${r.po}`, r.po, 'po', node);
-    if (r.dominio)
-      node = getOrCreate(`D|${r.producto}|${r.po}|${r.dominio}`, r.dominio, 'dominio', node);
-    if (r.subdominio)
-      node = getOrCreate(`S|${r.producto}|${r.po}|${r.dominio}|${r.subdominio}`, r.subdominio, 'subdominio', node);
-    if (r.perfil)
-      node = getOrCreate(
-        `F|${r.producto}|${r.po}|${r.dominio}|${r.subdominio}|${r.perfil}`,
-        r.perfil, 'perfil', node
-      );
-    if (r.canal)
-      node = getOrCreate(
-        `C|${r.producto}|${r.po}|${r.dominio}|${r.subdominio}|${r.perfil}|${r.canal}`,
-        r.canal, 'canal', node
-      );
-    if (r.area)
-      getOrCreate(
-        `A|${r.producto}|${r.po}|${r.dominio}|${r.subdominio}|${r.perfil}|${r.canal}|${r.area}`,
-        r.area, 'area', node
-      );
-  });
-
-  return root;
-}
-
-function renderOrgNode(node) {
-  const li = document.createElement('li');
-
-  const box = document.createElement('div');
-  box.className = `org-node org-node-${node.tipoNodo}`;
-  const match = node.name.match(/^(.*?)\s*(\(.*\))\s*$/s);
-  if (match) {
-    box.appendChild(document.createTextNode(match[1]));
-    box.appendChild(document.createElement('br'));
-    box.appendChild(document.createTextNode(match[2]));
-  } else {
-    box.textContent = node.name;
-  }
-  li.appendChild(box);
-
-  if (node.children.length) {
-    const allLeaves = node.children.every(c => c.children.length === 0);
-    const ul = document.createElement('ul');
-    if (allLeaves) ul.classList.add('is-vertical');
-    node.children.forEach(child => ul.appendChild(renderOrgNode(child)));
-    li.appendChild(ul);
-  }
-
-  return li;
-}
-
-function alignVerticalSpines(wrapper) {
-  const ARM = 24; // px, igual a 1.5rem
-  wrapper.querySelectorAll('.org-chart ul.is-vertical').forEach(ul => {
-    const parentNode = ul.parentElement?.querySelector(':scope > .org-node');
-    if (!parentNode) return;
-    const nodeRect = parentNode.getBoundingClientRect();
-    const ulRect = ul.getBoundingClientRect();
-    // spineX0: distancia del borde izq del ul al centro del nodo padre
-    const spineX0 = Math.max(0, nodeRect.left + nodeRect.width / 2 - ulRect.left);
-    // Al cambiar padding-left, el ul se recentra: la espina queda en 2*spineX0 del nuevo borde izq
-    ul.style.paddingLeft = (2 * spineX0 + ARM) + 'px';
-    ul.style.setProperty('--vspine-x', (2 * spineX0) + 'px');
-  });
-}
-
-function renderOrgChart(root, wrapper) {
-  const existing = wrapper.querySelector('.org-chart-wrap');
-  if (existing) existing.remove();
-  if (!root || !root.children.length) return;
-  const wrap = document.createElement('div');
-  wrap.className = 'org-chart-wrap';
-  const chart = document.createElement('div');
-  chart.className = 'org-chart';
-  const ul = document.createElement('ul');
-  ul.appendChild(renderOrgNode(root));
-  chart.appendChild(ul);
-  wrap.appendChild(chart);
-  wrapper.appendChild(wrap);
-  requestAnimationFrame(() => alignVerticalSpines(wrapper));
-}
-
-function renderOrganigrama(allRows, wrapper, statusEl) {
-  wrapper.innerHTML = '';
-  if (!allRows.length) {
-    statusEl.textContent = 'No se encontraron datos en la hoja.';
-    return;
-  }
-
-  // Filtro por producto
-  const products = [...new Set(allRows.map(r => r.producto).filter(Boolean))].sort();
-  if (products.length > 1) {
-    const bar = document.createElement('div');
-    bar.className = 'org-filter-bar';
-    const label = document.createElement('label');
-    label.className = 'org-filter-label';
-    label.textContent = 'Producto:';
-    const select = document.createElement('select');
-    select.className = 'org-filter-select';
-    [{ value: '', text: 'Todos' }, ...products.map(p => ({ value: p, text: p }))].forEach(({ value, text }) => {
-      const opt = document.createElement('option');
-      opt.value = value;
-      opt.textContent = text;
-      select.appendChild(opt);
-    });
-    select.addEventListener('change', () => {
-      const sel = select.value;
-      const filtered = sel ? allRows.filter(r => r.producto === sel) : allRows;
-      renderOrgChart(buildOrgTreeFromFlat(filtered), wrapper);
-    });
-    bar.appendChild(label);
-    bar.appendChild(select);
-    wrapper.appendChild(bar);
-  }
-
-  renderOrgChart(buildOrgTreeFromFlat(allRows), wrapper);
-  statusEl.textContent = '';
-}
-
-async function loadOrganigramaData() {
-  if (!hasAccessToSection('organigrama')) return;
-  elements.organigramaTitle.textContent = organigramaConfig.nombre;
-  elements.organigramaStatus.textContent = 'Cargando...';
-  elements.organigramaStatus.style.color = '#334155';
-  elements.organigramaWrapper.innerHTML = '';
-  try {
-    const data = await fetchSingleSheetData(organigramaConfig.id, organigramaConfig.sheetName);
-    const grid = filterEmptyColumns(buildGridFromSheet(data, tableRange));
-    const rows = parseOrgFlat(grid);
-    if (!rows.length) {
-      elements.organigramaStatus.textContent = 'No se encontraron datos. Verificá que la hoja "ORGANIGRAMA_COMISIONAL" tenga las columnas: Producto | PO | Dominio | Subdominio | Perfil | Canal | Area';
-      return;
-    }
-    renderOrganigrama(rows, elements.organigramaWrapper, elements.organigramaStatus);
-  } catch (err) {
-    console.error('Error loadOrganigramaData:', err.message);
-    elements.organigramaStatus.textContent = `Error al leer datos: ${err.message}`;
-    elements.organigramaStatus.style.color = '#b91c1c';
-    elements.organigramaWrapper.innerHTML = '';
-  }
-}
-
-async function loadOrganigramaBaData() {
-  if (!hasAccessToSection('organigrama-ba')) return;
-  elements.organigramaBaTitle.textContent = organigramaBaConfig.nombre;
-  elements.organigramaBaStatus.textContent = 'Cargando...';
-  elements.organigramaBaStatus.style.color = '#334155';
-  elements.organigramaBaWrapper.innerHTML = '';
-  try {
-    const data = await fetchSingleSheetData(organigramaBaConfig.id, organigramaBaConfig.sheetName);
-    const grid = filterEmptyColumns(buildGridFromSheet(data, tableRange));
-    const rows = parseOrgFlat(grid);
-    if (!rows.length) {
-      elements.organigramaBaStatus.textContent = 'No se encontraron datos. Verificá que la hoja "ORGANIGRAMA_BA" tenga las columnas: Producto | PO | Dominio | Subdominio | Perfil | Canal | Area';
-      return;
-    }
-    renderOrganigrama(rows, elements.organigramaBaWrapper, elements.organigramaBaStatus);
-  } catch (err) {
-    console.error('Error loadOrganigramaBaData:', err.message);
-    elements.organigramaBaStatus.textContent = `Error al leer datos: ${err.message}`;
-    elements.organigramaBaStatus.style.color = '#b91c1c';
-    elements.organigramaBaWrapper.innerHTML = '';
   }
 }
 
@@ -4579,21 +4404,6 @@ function changeSection(sectionId) {
 
   if (sectionId === 'politicas') {
     resetPoliticasState();
-    return;
-  }
-
-  if (sectionId === 'rentabilidad') {
-    resetRentabilidadState();
-    return;
-  }
-
-  if (sectionId === 'organigrama') {
-    loadOrganigramaData();
-    return;
-  }
-
-  if (sectionId === 'organigrama-ba') {
-    loadOrganigramaBaData();
     return;
   }
 
@@ -5535,8 +5345,6 @@ function init() {
   });
   elements.linksInteresRefreshBtn.addEventListener("click", loadLinksInteresData);
   elements.avanceComisionesRefreshBtn.addEventListener("click", loadAvanceComisionesData);
-  elements.organigramaRefreshBtn.addEventListener("click", loadOrganigramaData);
-  elements.organigramaBaRefreshBtn.addEventListener("click", loadOrganigramaBaData);
   elements.correoProductoSelect.addEventListener("change", filterCorreoEsquemas);
   elements.correoValidarBtn.addEventListener("click", validarCorreo);
   elements.correoLimpiarBtn.addEventListener("click", limpiarCorreo);

@@ -32,7 +32,7 @@ const CALENDARIO_SHEET = 'CALENDARIO';
 // Hojas restringidas por spreadsheet - usuarios no pueden acceder a estas hojas
 const RESTRICTED_SHEETS_BY_SPREADSHEET = {
   '1UssH4gfktDmGoVR88Ch2vH3KWxiBXILyc29Bc8_6gXc': ['resumen', 'avance'],
-  [GESTION_COMISIONES_SPREADSHEET_ID]: ['colab', 'detalle_indicadores', 'link_de_interes', 'organigrama_comisional', 'organigrama_ba', 'config_aps'],
+  [GESTION_COMISIONES_SPREADSHEET_ID]: ['colab', 'detalle_indicadores', 'link_de_interes', 'config_aps'],
 };
 const ENV_PATH = path.join(__dirname, '.env');
 const MIME_TYPES = {
@@ -137,13 +137,10 @@ const SECTION_DICTIONARY = {
   'doc-b': 'visualizado',
   'doc-c': 'resumen-avance',
   'doc-d': 'politicas',
-  'doc-e': 'rentabilidad',
   'doc-f': 'seguimiento',
   'doc-g': 'gestion-comisiones',
   'doc-h': 'detalle-indicadores',
   'doc-i': 'links-interes',
-  'doc-j': 'organigrama',
-  'doc-k': 'organigrama-ba',
   'doc-l': 'generador-correos',
   'doc-n': 'gestion-esquemas',
   'doc-o': 'manuales-flujos',
@@ -162,16 +159,16 @@ const RUN_SCRIPT_ACTION_SECTIONS = {
 // Cada rol tiene acceso a secciones específicas y spreadsheets permitidos
 const ROLE_DEFINITIONS = {
   administrador: {
-    allowedSections: ['doc-a', 'doc-b', 'doc-c', 'doc-d', 'doc-e', 'doc-f', 'doc-g', 'doc-h', 'doc-i', 'doc-j', 'doc-k', 'doc-n', 'doc-o', 'doc-p', 'doc-q', 'doc-r'],
+    allowedSections: ['doc-a', 'doc-b', 'doc-c', 'doc-d', 'doc-f', 'doc-g', 'doc-h', 'doc-i', 'doc-n', 'doc-o', 'doc-p', 'doc-q', 'doc-r'],
     allowedSpreadsheetIds: ['*']
   },
   administrador_editor: {
-    allowedSections: ['doc-a', 'doc-b', 'doc-c', 'doc-d', 'doc-e', 'doc-f', 'doc-g', 'doc-h', 'doc-i', 'doc-j', 'doc-k', 'doc-l', 'doc-n', 'doc-o', 'doc-p', 'doc-q', 'doc-r', 'doc-s'],
+    allowedSections: ['doc-a', 'doc-b', 'doc-c', 'doc-d', 'doc-f', 'doc-g', 'doc-h', 'doc-i', 'doc-l', 'doc-n', 'doc-o', 'doc-p', 'doc-q', 'doc-r', 'doc-s'],
     allowedSpreadsheetIds: ['*'],
     canEdit: true
   },
   usuario_gerencia: {
-    allowedSections: ['doc-b', 'doc-d', 'doc-e', 'doc-f', 'doc-j'],
+    allowedSections: ['doc-b', 'doc-d', 'doc-f'],
     allowedSpreadsheetIds: [SEGUIMIENTO_SPREADSHEET_ID, GESTION_COMISIONES_SPREADSHEET_ID]
   }
 };
@@ -1138,7 +1135,7 @@ function setCorsHeaders(req, res) {
       "default-src 'self'",
       "script-src 'self' https://accounts.google.com",
       "style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com",
-      "frame-src https://docs.google.com https://app.powerbi.com https://accounts.google.com",
+      "frame-src https://docs.google.com https://accounts.google.com",
       "connect-src 'self' https://ba-web-comisiones.onrender.com https://oauth2.googleapis.com",
       "img-src 'self' data: https://lh3.googleusercontent.com https://accounts.google.com",
       "font-src 'self' https://fonts.gstatic.com",
@@ -1745,7 +1742,8 @@ async function handleAvanceComisionesId(req, res) {
   const auth = authenticateRequest(req, res);
   if (!auth) return;
 
-  if (!auth.user.allowedSections.includes('doc-a')) {
+  // El Cronograma lo usan Avance Comisiones (doc-a) y Seguimiento de Automatizaciones (doc-c)
+  if (!['doc-a', 'doc-c'].some(section => auth.user.allowedSections.includes(section))) {
     sendJson(req, res, 403, { error: 'No tienes permisos para acceder a esta sección.' });
     return;
   }

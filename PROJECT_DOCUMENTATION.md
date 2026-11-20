@@ -141,15 +141,12 @@ WEB_COMISIONES/
    - Esquemas Comisionales (`#visualizado-section`)
    - Seguimiento de Automatizaciones (`#resumen-avance-section`)
    - Políticas de Comisiones (`#politicas-section`)
-   - Dash de Rentabilidad (`#rentabilidad-section`)
    - Seguimiento de Excepciones (`#seguimiento-section`)
    - Gestión de Comisiones (`#gestion-comisiones-section`)
    - Generador de Correos (`#generador-correos-section`)
    - Generador de Consolidado (`#generador-consolidado-section`)
    - Detalle Indicadores (`#detalle-indicadores-section`)
    - Links de Interés (`#links-interes-section`)
-   - Organigrama Comisional (`#organigrama-section`)
-   - Organigrama BA (`#organigrama-ba-section`)
    - Análisis de Tiempo (`#analisis-tiempo-section`)
    - Calendario de Comisiones (`#calendario-section`)
    - Gestión de Esquemas (`#gestion-esquemas-section`)
@@ -160,7 +157,6 @@ WEB_COMISIONES/
 - Google Sign-In (accounts.google.com)
 - Google Fonts
 - Google Docs embebido (políticas)
-- Power BI embebido (rentabilidad)
 
 ---
 
@@ -205,7 +201,6 @@ WEB_COMISIONES/
    - **Gestión Comisiones**: Links a plantillas y recursos
    - **Detalle Indicadores**: Vista filtrable de indicadores
    - **Links de Interés**: Recursos externos por producto
-   - **Organigramas**: Visualización jerárquica
    - **Generador de Correos**: Validación y ejecución de correos
    - **Gestión de Esquemas**: Enlace al formulario de Apps Script sobre la hoja MAESTRO
    - **Manuales / Flujos**: Catálogo con filtros por tipo y área, y búsqueda
@@ -259,12 +254,7 @@ window.APP_CONFIG = {
    - Estados de edición (celdas editables)
    - Tipos de enlaces (colab, plantilla, manual, PowerBI, Excel, etc.)
 
-4. **Organigramas**
-   - Diseño jerárquico con conectores CSS
-   - Variables CSS para posicionamiento dinámico
-   - Diferentes estilos de nodos (root, producto, PO, dominio, etc.)
-
-5. **Utilidades**
+4. **Utilidades**
    - Clases de utilidad (`.hidden`, `.status`)
    - Gradientes y sombras
    - Animaciones y transiciones
@@ -329,13 +319,10 @@ node scripts/dev-local.js
 | doc-b (Esquemas Comisionales) | ✓ | ✓ | ✓ |
 | doc-c (Resumen Avance) | ✓ | ✓ | ✗ |
 | doc-d (Políticas) | ✓ | ✓ | ✓ |
-| doc-e (Rentabilidad) | ✓ | ✓ | ✓ |
 | doc-f (Seguimiento) | ✓ | ✓ | ✓ |
 | doc-g (Gestión Comisiones) | ✓ | ✓ | ✗ |
 | doc-h (Detalle Indicadores) | ✓ | ✓ | ✗ |
 | doc-i (Links de Interés) | ✓ | ✓ | ✗ |
-| doc-j (Organigrama) | ✓ | ✓ | ✓ |
-| doc-k (Organigrama BA) | ✓ | ✓ | ✗ |
 | doc-l (Generador Correos) | ✗ | ✓ | ✗ |
 | doc-n (Gestión de Esquemas) | ✓ | ✓ | ✗ |
 | doc-o (Manuales / Flujos) | ✓ | ✓ | ✗ |
