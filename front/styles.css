@@ -898,6 +898,18 @@ main {
   align-self: flex-end;
 }
 .avance-edit-btn:hover { filter: brightness(1.08); }
+.avance-scope-btn {
+  padding: 0.5rem 1rem;
+  border: 1px solid #0369a1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #0369a1;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  align-self: flex-end;
+}
+.avance-scope-btn:hover { background: #f0f9ff; }
 .seguimiento-edit-toolbar {
   display: flex;
   justify-content: flex-end;

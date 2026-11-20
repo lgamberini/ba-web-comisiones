@@ -2045,6 +2045,12 @@ function normalizePeriodicidad(value) {
   return '';
 }
 
+// Esquemas que se calculan en el período: en cierre de trimestre, mensuales y trimestrales; si no, solo mensuales
+function isPeriodicidadInPeriod(periodicidad, periodInfo) {
+  if (periodicidad === 'mensual') return true;
+  return periodicidad === 'trimestral' && periodInfo?.periodType === 'trimestral';
+}
+
 function normalizeWorkflowStatus(value) {
   const normalized = normalizeHeaderText(value)
     .replace(/\s+/g, ' ')
@@ -2154,9 +2160,8 @@ function buildAvanceSummaryResult(grid, periodInfo) {
     const periodicidad = normalizePeriodicidad(getCellText(row, periodicidadColumn));
     const status = normalizeWorkflowStatus(getCellText(row, statusColumn));
 
-    if (!periodicidad || !status || status === 'inactive') continue;
-    if (periodInfo.periodType === 'mensual' && periodicidad !== 'mensual') continue;
-    if (periodInfo.periodType === 'trimestral' && !['mensual', 'trimestral'].includes(periodicidad)) continue;
+    if (!status || status === 'inactive') continue;
+    if (!isPeriodicidadInPeriod(periodicidad, periodInfo)) continue;
 
     counts[status] += 1;
 
@@ -2271,7 +2276,7 @@ const AVANCE_DETAIL_FILTER_COLS = ['STATUS', 'RESPONSABLE', 'PRODUCTO', 'PERIODI
 // Última columna de CRONOGRAMA que se muestra en el detalle; las de la derecha (fechas de workflow, etc.) no se muestran
 const AVANCE_DETAIL_LAST_HEADER = 'DIA DE CIERRE BD';
 
-function buildAvanceDetailGrid(data) {
+function buildAvanceDetailGrid(data, periodInfo) {
   const sheetGrid = buildGridFromSheet(data, tableRange);
   if (!sheetGrid.length) return [];
 
@@ -2289,11 +2294,23 @@ function buildAvanceDetailGrid(data) {
 
   const datePattern = /^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/;
   const headerRow = fullGrid[0];
+  const findCol = name => headerRow.findIndex(cell => normalizeHeaderText(cell?.text) === name);
+  const periodicidadCol = findCol('periodicidad');
+  const statusCol = findCol('status');
+  if (periodicidadCol < 0 || statusCol < 0) {
+    throw new Error('No se encontraron las columnas PERIODICIDAD y STATUS en CRONOGRAMA.');
+  }
+
   const dataRows = fullGrid.slice(1).reduce((acc, row, idx) => {
     const text = String(row?.[0]?.text || '').trim();
-    if (datePattern.test(text)) {
+    if (datePattern.test(text) && row[0]) {
       // Store 1-based sheet row index for write operations (idx is 0-based within slice(1))
-      if (row[0]) row[0]._sheetRowIndex = idx + 2;
+      row[0]._sheetRowIndex = idx + 2;
+      // _toCalculate: esquema a calcular en el período (periodicidad que corresponde y no INACTIVE).
+      // Por defecto el detalle muestra solo estas filas; "Ver todos" muestra el resto.
+      const periodicidad = normalizePeriodicidad(getCellText(row, periodicidadCol));
+      const status = normalizeWorkflowStatus(getCellText(row, statusCol));
+      row[0]._toCalculate = status !== 'inactive' && isPeriodicidadInPeriod(periodicidad, periodInfo);
       acc.push(row);
     }
     return acc;
@@ -2537,8 +2554,14 @@ function renderAvanceComisionesSummary(summaryResult, detailGrid) {
     const detailContent = document.createElement('div');
     detailContent.className = 'hidden';
 
-    const filterDefs = buildAvanceDetailFilterDefs(detailGrid);
+    let showAllRows = false;
+    const getBaseGrid = () => showAllRows
+      ? detailGrid
+      : [detailGrid[0], ...detailGrid.slice(1).filter(row => row[0]?._toCalculate)];
+
+    const filterDefs = buildAvanceDetailFilterDefs(getBaseGrid());
     const activeFilters = new Map();
+    let updateFilterOptions = () => {};
     const editableColMap = buildEditableColMap(detailGrid[0]);
     let isEditMode = false;
     const pendingChanges = new Map();
@@ -2549,7 +2572,7 @@ function renderAvanceComisionesSummary(summaryResult, detailGrid) {
 
     const renderFiltered = () => {
       scrollContainer.innerHTML = '';
-      const filtered = applyAvanceDetailFilters(detailGrid, activeFilters);
+      const filtered = applyAvanceDetailFilters(getBaseGrid(), activeFilters);
       if (isEditMode && editableColMap.size > 0) {
         renderAvanceEditableTable(filtered, scrollContainer, editableColMap, pendingChanges, validationMap, {
           controlVariant: 'default',
@@ -2568,13 +2591,13 @@ function renderAvanceComisionesSummary(summaryResult, detailGrid) {
     if (filterDefs.length) {
       const selectMap = new Map();
 
-      const updateFilterOptions = () => {
+      updateFilterOptions = () => {
         filterDefs.forEach(({ colIndex }) => {
           const sel = selectMap.get(colIndex);
           if (!sel) return;
           const currentValue = sel.value;
           const othersFilters = new Map([...activeFilters].filter(([ci]) => ci !== colIndex));
-          const filteredRows = applyAvanceDetailFilters(detailGrid, othersFilters).slice(1);
+          const filteredRows = applyAvanceDetailFilters(getBaseGrid(), othersFilters).slice(1);
           const available = new Set();
           filteredRows.forEach(row => {
             const val = String(row?.[colIndex]?.text || '').trim();
@@ -2628,6 +2651,19 @@ function renderAvanceComisionesSummary(summaryResult, detailGrid) {
         filtersWrap.appendChild(group);
       });
     }
+
+    // Alterna entre los esquemas a calcular en el período (por defecto) y todos los del cronograma
+    const scopeBtn = document.createElement('button');
+    scopeBtn.type = 'button';
+    scopeBtn.className = 'avance-scope-btn';
+    scopeBtn.textContent = 'Ver todos';
+    scopeBtn.addEventListener('click', () => {
+      showAllRows = !showAllRows;
+      scopeBtn.textContent = showAllRows ? 'Ver solo a calcular' : 'Ver todos';
+      updateFilterOptions();
+      renderFiltered();
+    });
+    filtersWrap.appendChild(scopeBtn);
 
     // Edit button — only for canEdit users
     if (currentUser?.canEdit && editableColMap.size > 0) {
@@ -4241,7 +4277,7 @@ async function loadAvanceComisionesData() {
       return;
     }
 
-    const detailGrid = buildAvanceDetailGrid(data);
+    const detailGrid = buildAvanceDetailGrid(data, periodInfo);
     renderAvanceComisionesSummary(summary, detailGrid);
   } catch (err) {
     console.error('Error loadAvanceComisionesData:', err.message);
