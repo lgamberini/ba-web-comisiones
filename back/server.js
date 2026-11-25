@@ -137,6 +137,7 @@ const SECTION_DICTIONARY = {
   'doc-b': 'visualizado',
   'doc-c': 'resumen-avance',
   'doc-d': 'politicas',
+  'doc-e': 'rentabilidad',
   'doc-f': 'seguimiento',
   'doc-g': 'gestion-comisiones',
   'doc-h': 'detalle-indicadores',
@@ -159,16 +160,16 @@ const RUN_SCRIPT_ACTION_SECTIONS = {
 // Cada rol tiene acceso a secciones específicas y spreadsheets permitidos
 const ROLE_DEFINITIONS = {
   administrador: {
-    allowedSections: ['doc-a', 'doc-b', 'doc-c', 'doc-d', 'doc-f', 'doc-g', 'doc-h', 'doc-i', 'doc-n', 'doc-o', 'doc-p', 'doc-q', 'doc-r'],
+    allowedSections: ['doc-a', 'doc-b', 'doc-c', 'doc-d', 'doc-e', 'doc-f', 'doc-g', 'doc-h', 'doc-i', 'doc-n', 'doc-o', 'doc-p', 'doc-q', 'doc-r'],
     allowedSpreadsheetIds: ['*']
   },
   administrador_editor: {
-    allowedSections: ['doc-a', 'doc-b', 'doc-c', 'doc-d', 'doc-f', 'doc-g', 'doc-h', 'doc-i', 'doc-l', 'doc-n', 'doc-o', 'doc-p', 'doc-q', 'doc-r', 'doc-s'],
+    allowedSections: ['doc-a', 'doc-b', 'doc-c', 'doc-d', 'doc-e', 'doc-f', 'doc-g', 'doc-h', 'doc-i', 'doc-l', 'doc-n', 'doc-o', 'doc-p', 'doc-q', 'doc-r', 'doc-s'],
     allowedSpreadsheetIds: ['*'],
     canEdit: true
   },
   usuario_gerencia: {
-    allowedSections: ['doc-b', 'doc-d', 'doc-f'],
+    allowedSections: ['doc-b', 'doc-d', 'doc-e', 'doc-f'],
     allowedSpreadsheetIds: [SEGUIMIENTO_SPREADSHEET_ID, GESTION_COMISIONES_SPREADSHEET_ID]
   }
 };
@@ -1135,7 +1136,7 @@ function setCorsHeaders(req, res) {
       "default-src 'self'",
       "script-src 'self' https://accounts.google.com",
       "style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com",
-      "frame-src https://docs.google.com https://accounts.google.com",
+      "frame-src https://docs.google.com https://app.powerbi.com https://accounts.google.com",
       "connect-src 'self' https://ba-web-comisiones.onrender.com https://oauth2.googleapis.com",
       "img-src 'self' data: https://lh3.googleusercontent.com https://accounts.google.com",
       "font-src 'self' https://fonts.gstatic.com",

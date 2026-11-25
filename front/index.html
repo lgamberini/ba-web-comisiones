@@ -8,7 +8,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <!-- Content Security Policy - especifica qué recursos pueden cargarse -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com; frame-src https://docs.google.com https://drive.google.com https://accounts.google.com https://script.google.com; connect-src 'self' https://ba-web-comisiones.onrender.com https://oauth2.googleapis.com; img-src 'self' data: https://lh3.googleusercontent.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com; frame-src https://docs.google.com https://drive.google.com https://app.powerbi.com https://accounts.google.com https://script.google.com; connect-src 'self' https://ba-web-comisiones.onrender.com https://oauth2.googleapis.com; img-src 'self' data: https://lh3.googleusercontent.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>HOLDING COMMISSIONS</title>
   <link
     rel="icon"
@@ -101,6 +101,10 @@
         <button class="nav-item" data-section="politicas">
           <span class="nav-icon">📘</span>
           <span class="nav-label">Politicas de comisiones</span>
+        </button>
+        <button class="nav-item" data-section="rentabilidad">
+          <span class="nav-icon">📉</span>
+          <span class="nav-label">Dash de rentabilidad</span>
         </button>
         <button class="nav-item" data-section="seguimiento">
           <span class="nav-icon">📈</span>
@@ -196,6 +200,25 @@
               src="https://docs.google.com/document/d/1l35VYce1fMWWuGm24gRBJ_nMPf1rQx7aKeFr_qO_66c/preview"
               loading="lazy"
               referrerpolicy="no-referrer"
+            ></iframe>
+          </div>
+        </section>
+      </section>
+
+      <!-- Sección: Rentabilidad (doc-e) - Dashboard embebido de Power BI -->
+      <section id="rentabilidad-section" class="section">
+        <section class="data-area">
+          <h2 id="rentabilidadTitle">Dash de rentabilidad</h2>
+          <div id="rentabilidadStatus" class="status">Dashboard cargado.</div>
+          <div class="document-frame-wrap">
+            <iframe
+              id="rentabilidadFrame"
+              class="document-frame"
+              title="Dash de rentabilidad"
+              src="https://app.powerbi.com/view?r=eyJrIjoiNDZjNzEzZGQtNTQ2NC00NzZhLWJmZDAtYzY1NzRiODAxMzkxIiwidCI6IjM0ZDNhYWJhLTM0ZDQtNGMwMS1iOWUzLWFlMzI5NGFmY2FiNCJ9"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              allowfullscreen
             ></iframe>
           </div>
         </section>
@@ -521,6 +544,6 @@
 
   <script src="config.js?v=20260513-1"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="app.js?v=20261120-9"></script>
+  <script src="app.js?v=20261125-1"></script>
 </body>
 </html>

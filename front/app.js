@@ -63,6 +63,7 @@ const sectionDictionary = {
   'doc-b': 'visualizado',
   'doc-c': 'resumen-avance',
   'doc-d': 'politicas',
+  'doc-e': 'rentabilidad',
   'doc-f': 'seguimiento',
   'doc-g': 'gestion-comisiones',
   'doc-h': 'detalle-indicadores',
@@ -118,6 +119,9 @@ const elements = {
   politicasTitle: document.getElementById("politicasTitle"),
   politicasStatus: document.getElementById("politicasStatus"),
   politicasFrame: document.getElementById("politicasFrame"),
+  rentabilidadTitle: document.getElementById("rentabilidadTitle"),
+  rentabilidadStatus: document.getElementById("rentabilidadStatus"),
+  rentabilidadFrame: document.getElementById("rentabilidadFrame"),
   seguimientoSheetSelect: document.getElementById("seguimientoSheetSelect"),
   seguimientoSheetTitle: document.getElementById("seguimientoSheetTitle"),
   seguimientoStatus: document.getElementById("seguimientoStatus"),
@@ -750,6 +754,12 @@ function resetPoliticasState() {
   elements.politicasStatus.style.color = '#334155';
 }
 
+function resetRentabilidadState() {
+  elements.rentabilidadTitle.textContent = 'Dash de rentabilidad';
+  elements.rentabilidadStatus.textContent = 'Dashboard cargado.';
+  elements.rentabilidadStatus.style.color = '#334155';
+}
+
 function applyPermissions() {
   document.querySelectorAll('.nav-item').forEach(button => {
     const sectionId = button.getAttribute('data-section');
@@ -770,6 +780,11 @@ function applyPermissions() {
   if (!hasAccessToSection('politicas')) {
     document.getElementById('politicas-section').classList.remove('active');
     resetPoliticasState();
+  }
+
+  if (!hasAccessToSection('rentabilidad')) {
+    document.getElementById('rentabilidad-section').classList.remove('active');
+    resetRentabilidadState();
   }
 
   if (!hasAccessToSection('gestion-comisiones')) {
@@ -844,6 +859,7 @@ function clearSessionUi() {
   resetCorreoState();
   resetConsolidadoState();
   resetPoliticasState();
+  resetRentabilidadState();
   elements.loginForm.reset();
   elements.appShell.classList.add('hidden');
   elements.loginView.classList.remove('hidden');
@@ -4404,6 +4420,11 @@ function changeSection(sectionId) {
 
   if (sectionId === 'politicas') {
     resetPoliticasState();
+    return;
+  }
+
+  if (sectionId === 'rentabilidad') {
+    resetRentabilidadState();
     return;
   }
 

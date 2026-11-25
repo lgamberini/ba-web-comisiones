@@ -141,6 +141,7 @@ WEB_COMISIONES/
    - Esquemas Comisionales (`#visualizado-section`)
    - Seguimiento de Automatizaciones (`#resumen-avance-section`)
    - Políticas de Comisiones (`#politicas-section`)
+   - Dash de Rentabilidad (`#rentabilidad-section`)
    - Seguimiento de Excepciones (`#seguimiento-section`)
    - Gestión de Comisiones (`#gestion-comisiones-section`)
    - Generador de Correos (`#generador-correos-section`)
@@ -157,6 +158,7 @@ WEB_COMISIONES/
 - Google Sign-In (accounts.google.com)
 - Google Fonts
 - Google Docs embebido (políticas)
+- Power BI embebido (rentabilidad)
 
 ---
 
@@ -319,6 +321,7 @@ node scripts/dev-local.js
 | doc-b (Esquemas Comisionales) | ✓ | ✓ | ✓ |
 | doc-c (Resumen Avance) | ✓ | ✓ | ✗ |
 | doc-d (Políticas) | ✓ | ✓ | ✓ |
+| doc-e (Rentabilidad) | ✓ | ✓ | ✓ |
 | doc-f (Seguimiento) | ✓ | ✓ | ✓ |
 | doc-g (Gestión Comisiones) | ✓ | ✓ | ✗ |
 | doc-h (Detalle Indicadores) | ✓ | ✓ | ✗ |

@@ -115,6 +115,7 @@ Luego acceder a `http://127.0.0.1:5500`
 - **Esquemas Comisionales**: Exploración de archivos en Drive
 - **Seguimiento de Automatizaciones**: Estado de automatizaciones
 - **Políticas de Comisiones**: Documento embebido
+- **Dash de Rentabilidad**: Dashboard Power BI embebido
 - **Seguimiento de Excepciones**: Hoja editable
 - **Gestión de Comisiones**: Links a plantillas y recursos
 - **Detalle Indicadores**: Vista filtrable de indicadores
